@@ -87,6 +87,19 @@ def build_options(
     if settings.anthropic_api_key:
         env["ANTHROPIC_API_KEY"] = settings.anthropic_api_key
 
+    # Claude Code native OpenTelemetry (Layer A). The SDK merges this env over
+    # the parent process environment, so these reach the CLI subprocess and it
+    # emits token/cost/tool metrics + events to the configured exporter.
+    if settings.otel_enabled:
+        env["CLAUDE_CODE_ENABLE_TELEMETRY"] = "1"
+        env["OTEL_METRICS_EXPORTER"] = settings.otel_metrics_exporter
+        env["OTEL_LOGS_EXPORTER"] = settings.otel_logs_exporter
+        env["OTEL_METRIC_EXPORT_INTERVAL"] = str(settings.otel_metric_export_interval_ms)
+        # Console exporter needs no endpoint; otlp/others point at a collector.
+        if settings.otel_metrics_exporter not in ("console",) and settings.otel_exporter_otlp_endpoint:
+            env["OTEL_EXPORTER_OTLP_ENDPOINT"] = settings.otel_exporter_otlp_endpoint
+            env["OTEL_EXPORTER_OTLP_PROTOCOL"] = settings.otel_exporter_otlp_protocol
+
     options = ClaudeAgentOptions(
         model=model or settings.orchestrator_model,
         system_prompt=system_prompt,

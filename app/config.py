@@ -50,6 +50,18 @@ class Settings(BaseSettings):
     fetch_allowed_domains: list[str] = []
     fetch_blocked_domains: list[str] = []
 
+    # --- Claude Code OpenTelemetry (Layer A: native CLI telemetry) ---
+    # When enabled, the harness passes OTel env vars to the Claude Code CLI
+    # subprocess the Agent SDK drives, so it emits token/cost/tool metrics +
+    # events. Export them to any OTel backend (console for local debugging,
+    # otlp for a collector / Grafana / Honeycomb / Datadog, etc.).
+    otel_enabled: bool = False
+    otel_metrics_exporter: str = "otlp"  # otlp | console | prometheus
+    otel_logs_exporter: str = "otlp"  # otlp | console
+    otel_exporter_otlp_endpoint: str = "http://localhost:4317"
+    otel_exporter_otlp_protocol: str = "grpc"  # grpc | http/protobuf
+    otel_metric_export_interval_ms: int = 10000
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_prefix="STRATGLENS_",

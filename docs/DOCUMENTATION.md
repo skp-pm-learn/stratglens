@@ -240,6 +240,31 @@ partial checkout still boots). Mounts the dashboard as static files at `/ui`.
   status/cost/latency). `_map_event` maps event kinds → `SpanType`.
   `make_langfuse_tracer()` builds a tracer from settings.
 
+**Two observability layers.** The above is *Layer B* — StratGlens instruments the SDK
+message stream + hooks into its own spans. *Layer A* is **Claude Code's native
+OpenTelemetry**: the Agent SDK drives the Claude Code CLI, which emits OTel metrics
+(`claude_code.token.usage`, `claude_code.cost.usage`, session/tool counters) and event
+logs when telemetry env vars are set. The harness passes these through to the CLI
+subprocess when `STRATGLENS_OTEL_ENABLED=true` (the SDK merges `options.env` over the
+parent environment). Point it at any OTel backend:
+
+```powershell
+# local debugging — print metrics to the console
+STRATGLENS_OTEL_ENABLED=true
+STRATGLENS_OTEL_METRICS_EXPORTER=console
+STRATGLENS_OTEL_LOGS_EXPORTER=console
+
+# production — export to an OTLP collector (Grafana / Honeycomb / Datadog / Langfuse OTel)
+STRATGLENS_OTEL_ENABLED=true
+STRATGLENS_OTEL_METRICS_EXPORTER=otlp
+STRATGLENS_OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+STRATGLENS_OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+```
+
+Use **Layer A** for low-effort fleet-level cost/token/usage metrics; use **Layer B**
+(the SQLite sink + Langfuse) for semantic, per-run trace trees with guardrail
+annotations. Wiring lives in `app/agents/harness.py` (`build_options`, env block).
+
 ### 5.8 Comparison domain — `app/comparison.py`, `app/comparison_service.py`
 - **`comparison.py`** — `parse_report(markdown)` → `ParsedReport(findings, news,
   sources)`. Splits markdown headings, classifies sections
@@ -353,8 +378,11 @@ All settings use the `STRATGLENS_` env prefix (or an `.env` file). The common on
 | `STRATGLENS_ORCHESTRATOR_MODEL` | `claude-opus-5-5` | Orchestrator + synthesis model. |
 | `STRATGLENS_WORKER_MODEL` | `claude-sonnet-5-5` | Research subagents. |
 | `STRATGLENS_JUDGE_MODEL` | `claude-sonnet-5-5` | LLM-as-judge. |
-| `STRATGLENS_LANGFUSE_ENABLED` | `false` | Turn on Langfuse tracing. |
+| `STRATGLENS_LANGFUSE_ENABLED` | `false` | Turn on Langfuse tracing (Layer B). |
 | `STRATGLENS_LANGFUSE_PUBLIC_KEY` / `_SECRET_KEY` / `_HOST` | `""` / `""` / cloud | Langfuse credentials. |
+| `STRATGLENS_OTEL_ENABLED` | `false` | Turn on Claude Code native OTel (Layer A). |
+| `STRATGLENS_OTEL_METRICS_EXPORTER` / `_LOGS_EXPORTER` | `otlp` | `console` (local) / `otlp` / `prometheus`. |
+| `STRATGLENS_OTEL_EXPORTER_OTLP_ENDPOINT` / `_PROTOCOL` | `localhost:4317` / `grpc` | OTLP collector target. |
 | `STRATGLENS_DATABASE_URL` | sqlite under `data/` | Async SQLite DSN. |
 | `STRATGLENS_VECTOR_DIR` | `data/chroma` | Chroma persistence dir. |
 | `STRATGLENS_MAX_TOOL_CALLS_PER_RUN` | `60` | PreToolUse hard cap (deny). |
