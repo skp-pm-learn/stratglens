@@ -4,8 +4,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
-from app.config import DATA_DIR, settings
+from app.config import DATA_DIR, ROOT_DIR, settings
 
 
 @asynccontextmanager
@@ -36,7 +37,12 @@ def create_app() -> FastAPI:
 
     @app.get("/")
     def root():
-        return {"name": settings.app_name, "status": "ok"}
+        return {
+            "name": settings.app_name,
+            "status": "ok",
+            "ui": "/ui",
+            "docs": "/docs",
+        }
 
     @app.get("/health")
     def health():
@@ -44,6 +50,11 @@ def create_app() -> FastAPI:
 
     # Domain routers are registered as each phase lands them.
     _register_routers(app)
+
+    # Thin static dashboard (served at /ui), if present.
+    web_dir = ROOT_DIR / "web"
+    if web_dir.is_dir():
+        app.mount("/ui", StaticFiles(directory=str(web_dir), html=True), name="ui")
 
     return app
 

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>StratGlens</title>
+<style>
+  :root {
+    --bg: #0f1220; --panel: #171b2e; --panel2: #1f2440; --line: #2a3050;
+    --fg: #e7e9f3; --muted: #9aa3c7; --accent: #6ea8fe; --ok: #58d6a0;
+    --warn: #f0a868; --bad: #f06a7a; --mono: ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 14px; }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  nav { display: flex; gap: 4px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  nav button { background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  nav button.active { background: var(--panel2); color: var(--fg); border-color: var(--line); }
+  main { padding: 20px; max-width: 1040px; margin: 0 auto; }
+  .view { display: none; } .view.active { display: block; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 16px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+  input, textarea, select { width: 100%; background: var(--panel2); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 13px; }
+  textarea { min-height: 150px; resize: vertical; font-family: var(--mono); }
+  button.primary { background: var(--accent); color: #0b1020; border: 0; font-weight: 600;
+    padding: 10px 16px; border-radius: 9px; cursor: pointer; margin-top: 12px; }
+  button.ghost { background: var(--panel2); color: var(--fg); border: 1px solid var(--line);
+    padding: 8px 13px; border-radius: 8px; cursor: pointer; }
+  .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .row > * { flex: 1; } .row > button { flex: 0 0 auto; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--ok); border-color: #2c5; } .pill.bad { color: var(--bad); border-color: #a33; }
+  .pill.run { color: var(--accent); }
+  .timeline { font-family: var(--mono); font-size: 12px; }
+  .ev { padding: 7px 10px; border-left: 3px solid var(--line); margin: 6px 0; background: var(--panel2);
+    border-radius: 0 8px 8px 0; white-space: pre-wrap; word-break: break-word; }
+  .ev.tool_use { border-left-color: var(--accent); }
+  .ev.tool_result { border-left-color: #7a86c0; }
+  .ev.text { border-left-color: var(--ok); }
+  .ev.guardrail { border-left-color: var(--warn); }
+  .ev.guardrail.bad { border-left-color: var(--bad); }
+  .ev .k { color: var(--muted); }
+  .muted { color: var(--muted); } .mono { font-family: var(--mono); }
+  h3 { margin: 4px 0 10px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  pre.report { white-space: pre-wrap; word-break: break-word; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 13px; }
+  .metric { display: inline-block; min-width: 150px; margin: 6px 12px 6px 0; }
+  .metric b { color: var(--fg); } .metric .v { color: var(--accent); font-family: var(--mono); }
+  .hint { color: var(--muted); font-size: 12px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>StratGlens</h1>
+  <span class="sub">multi-agent competitive intelligence · <a href="/docs">API docs</a></span>
+</header>
+<nav>
+  <button data-view="new" class="active">New comparison</button>
+  <button data-view="run">Run</button>
+  <button data-view="traces">Traces</button>
+  <button data-view="evals">Evals</button>
+  <button data-view="memory">Memory</button>
+</nav>
+<main>
+  <!-- NEW -->
+  <section class="view active" id="view-new">
+    <div class="card">
+      <h3>Start a comparison</h3>
+      <p class="hint">Create your baseline company from a capability document, then name 2–3 competitors.
+        A live agent run needs the server configured with an API key + Claude CLI.</p>
+      <label>Your company name</label>
+      <input id="f-name" placeholder="NorthStar Analytics" />
+      <label>Domain (optional)</label>
+      <input id="f-domain" placeholder="northstar.example" />
+      <label>Capability document (paste)</label>
+      <textarea id="f-doc" placeholder="Describe your product's capabilities, categories, positioning…"></textarea>
+      <label>Competitors (comma-separated, 1–3)</label>
+      <input id="f-competitors" placeholder="Acme Data, Globex Cloud" />
+      <button class="primary" id="f-go">Create &amp; run</button>
+      <div id="f-status" class="hint" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- RUN -->
+  <section class="view" id="view-run">
+    <div class="card">
+      <div class="row">
+        <div><label>Run id</label><input id="r-id" placeholder="run id" /></div>
+        <button class="ghost" id="r-load">Attach</button>
+        <span id="r-status" class="pill">idle</span>
+      </div>
+      <p class="hint">Live timeline streams over SSE. Report + findings load on completion.</p>
+    </div>
+    <div class="card"><h3>Live timeline</h3><div id="r-timeline" class="timeline"></div></div>
+    <div class="card" id="r-report-card" style="display:none">
+      <h3>Report</h3><pre class="report" id="r-report"></pre>
+    </div>
+    <div class="card" id="r-findings-card" style="display:none">
+      <h3>Findings</h3><div id="r-findings"></div>
+    </div>
+  </section>
+
+  <!-- TRACES -->
+  <section class="view" id="view-traces">
+    <div class="card">
+      <div class="row">
+        <div><label>Run id</label><input id="t-id" placeholder="run id" /></div>
+        <button class="ghost" id="t-load">Load traces</button>
+      </div>
+    </div>
+    <div class="card"><h3>Spans</h3><div id="t-spans" class="muted">—</div></div>
+    <div class="card"><h3>Guardrail events</h3><div id="t-guard" class="muted">—</div></div>
+  </section>
+
+  <!-- EVALS -->
+  <section class="view" id="view-evals">
+    <div class="card">
+      <div class="row">
+        <div><label>Dataset</label><input id="e-dataset" value="competitive_golden" /></div>
+        <button class="primary" id="e-run" style="margin-top:0">Run eval</button>
+        <button class="ghost" id="e-refresh">Refresh list</button>
+      </div>
+      <div id="e-summary" style="margin-top:12px"></div>
+    </div>
+    <div class="card"><h3>Eval runs</h3><div id="e-list" class="muted">—</div></div>
+  </section>
+
+  <!-- MEMORY -->
+  <section class="view" id="view-memory">
+    <div class="card">
+      <div class="row">
+        <div><label>Search memory</label><input id="m-q" placeholder="data warehouse analytics" /></div>
+        <div style="flex:0 0 200px"><label>Kind</label>
+          <select id="m-kind">
+            <option value="">any</option>
+            <option value="capability_profile">capability_profile</option>
+            <option value="competitor_dossier">competitor_dossier</option>
+            <option value="research_note">research_note</option>
+            <option value="fact">fact</option>
+          </select></div>
+        <button class="ghost" id="m-go">Search</button>
+      </div>
+      <div id="m-stats" class="hint" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><h3>Matches</h3><div id="m-hits" class="muted">—</div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const api = (p, opt) => fetch(p, opt).then(async r => {
+  const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch {}
+  if (!r.ok) throw new Error(j.detail || r.status); return j;
+});
+const esc = (s) => (s == null ? "" : String(s));
+
+// --- tabs ---
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showView(b.dataset.view));
+function showView(v) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v));
+}
+
+// --- new comparison ---
+$("f-go").onclick = async () => {
+  const name = $("f-name").value.trim(), doc = $("f-doc").value.trim();
+  const comps = $("f-competitors").value.split(",").map(s => s.trim()).filter(Boolean);
+  if (!name || !doc || comps.length < 1) { $("f-status").textContent = "Name, document and ≥1 competitor required."; return; }
+  $("f-status").textContent = "Creating company…";
+  try {
+    const co = await api("/companies", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, capability_doc: doc, domain: $("f-domain").value.trim() || null }) });
+    $("f-status").textContent = "Starting run…";
+    const run = await api("/runs", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ baseline_company_id: co.id, competitors: comps }) });
+    $("f-status").innerHTML = "Run started: <span class='mono'>" + esc(run.run_id) + "</span>";
+    $("r-id").value = run.run_id; $("t-id").value = run.run_id;
+    showView("run"); attachRun(run.run_id);
+  } catch (e) { $("f-status").textContent = "Error: " + e.message; }
+};
+
+// --- run (live SSE) ---
+let evtSource = null, pollTimer = null;
+$("r-load").onclick = () => attachRun($("r-id").value.trim());
+
+function addEvent(cls, html) {
+  const d = document.createElement("div"); d.className = "ev " + cls; d.innerHTML = html;
+  $("r-timeline").appendChild(d); d.scrollIntoView({ block: "nearest" });
+}
+function attachRun(runId) {
+  if (!runId) return;
+  if (evtSource) evtSource.close(); if (pollTimer) clearInterval(pollTimer);
+  $("r-timeline").innerHTML = ""; $("r-report-card").style.display = "none"; $("r-findings-card").style.display = "none";
+  $("r-status").textContent = "connecting"; $("r-status").className = "pill run";
+  evtSource = new EventSource("/runs/" + runId + "/events");
+  evtSource.addEventListener("open", () => addEvent("text", "<span class='k'>stream opened</span>"));
+  evtSource.addEventListener("message", (m) => {
+    let e; try { e = JSON.parse(m.data); } catch { return; }
+    if (e.category === "guardrail") {
+      addEvent("guardrail " + (e.passed ? "" : "bad"),
+        "<span class='k'>guardrail</span> " + esc(e.check) + " · " + esc(e.stage) +
+        (e.passed ? " <span class='pill ok'>pass</span>" : " <span class='pill bad'>block</span>") +
+        (e.detail ? "\n" + esc(e.detail) : ""));
+    } else {
+      const label = esc(e.kind) + (e.name ? " · " + esc(e.name) : "") + (e.parent ? " <span class='k'>(subagent)</span>" : "");
+      const body = esc(e.input || e.output || "");
+      addEvent(e.kind, "<span class='k'>" + label + "</span>" + (body ? "\n" + body : ""));
+    }
+  });
+  evtSource.addEventListener("done", () => { addEvent("text", "<span class='k'>stream done</span>"); evtSource.close(); loadRun(runId); });
+  evtSource.onerror = () => { $("r-status").textContent = "stream error"; };
+  pollTimer = setInterval(() => loadRun(runId, true), 2500);
+  loadRun(runId);
+}
+async function loadRun(runId, quiet) {
+  try {
+    const run = await api("/runs/" + runId);
+    $("r-status").textContent = run.status; $("r-status").className = "pill " +
+      (run.status === "completed" ? "ok" : run.status === "failed" ? "bad" : "run");
+    if (run.status === "completed" || run.status === "failed") {
+      if (pollTimer) clearInterval(pollTimer);
+      try {
+        const rep = await api("/runs/" + runId + "/report");
+        $("r-report").textContent = rep.markdown || "(empty)"; $("r-report-card").style.display = "block";
+      } catch {}
+      try {
+        const f = await api("/runs/" + runId + "/findings");
+        renderFindings(f); $("r-findings-card").style.display = "block";
+      } catch {}
+    }
+  } catch (e) { if (!quiet) $("r-status").textContent = "error: " + e.message; }
+}
+function renderFindings(f) {
+  const rows = (f.findings || []).map(x =>
+    "<tr><td><span class='pill'>" + esc(x.type) + "</span></td><td>" + esc(x.statement) +
+    "</td><td class='mono'>" + (x.evidence || []).map(esc).join("<br>") + "</td></tr>").join("");
+  const news = (f.news || []).map(n => "<li>" + esc(n.headline) +
+    (n.url ? " <a href='" + esc(n.url) + "' target='_blank'>↗</a>" : "") + "</li>").join("");
+  $("r-findings").innerHTML =
+    (rows ? "<table><tr><th>type</th><th>statement</th><th>evidence</th></tr>" + rows + "</table>" : "<p class='muted'>No structured findings.</p>") +
+    (news ? "<h3 style='margin-top:14px'>News signals</h3><ul>" + news + "</ul>" : "");
+}
+
+// --- traces ---
+$("t-load").onclick = async () => {
+  const id = $("t-id").value.trim(); if (!id) return;
+  try {
+    const t = await api("/runs/" + id + "/traces");
+    $("t-spans").innerHTML = (t.spans || []).length
+      ? "<table><tr><th>type</th><th>name</th><th>in/out</th><th>cost</th></tr>" +
+        t.spans.map(s => "<tr><td>" + esc(s.type) + "</td><td>" + esc(s.name) +
+          "</td><td class='mono'>" + esc(s.input_summary || s.output_summary || "") +
+          "</td><td class='mono'>" + esc(s.cost_usd) + "</td></tr>").join("") + "</table>"
+      : "<span class='muted'>no spans</span>";
+    $("t-guard").innerHTML = (t.guardrails || []).length
+      ? t.guardrails.map(g => "<div class='ev guardrail " + (g.passed ? "" : "bad") + "'>" +
+          esc(g.check) + " · " + esc(g.stage) + (g.passed ? " <span class='pill ok'>pass</span>" :
+          " <span class='pill bad'>block</span>") + (g.detail ? "\n" + esc(g.detail) : "") + "</div>").join("")
+      : "<span class='muted'>no guardrail events</span>";
+  } catch (e) { $("t-spans").textContent = "error: " + e.message; }
+};
+
+// --- evals ---
+$("e-run").onclick = async () => {
+  $("e-summary").textContent = "Running eval…";
+  try {
+    const s = await api("/evals/run", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ dataset: $("e-dataset").value.trim() }) });
+    const metrics = Object.entries(s.metrics || {}).map(([k, v]) =>
+      "<span class='metric'><b>" + esc(k) + "</b><br><span class='v'>" + esc(v.mean_score) +
+      "</span> mean · " + esc(v.pass_rate) + " pass</span>").join("");
+    const reg = Object.entries(s.regression || {}).filter(([, v]) => v != null)
+      .map(([k, v]) => esc(k) + ": " + (v >= 0 ? "+" : "") + esc(v)).join(" · ");
+    $("e-summary").innerHTML = "<p class='hint'>run " + esc(s.eval_run_id) + " · " + esc(s.num_cases) + " cases</p>" +
+      metrics + (reg ? "<p class='hint'>Δ vs prev: " + reg + "</p>" : "");
+    loadEvals();
+  } catch (e) { $("e-summary").textContent = "error: " + e.message; }
+};
+$("e-refresh").onclick = () => loadEvals();
+async function loadEvals() {
+  try {
+    const list = await api("/evals");
+    $("e-list").innerHTML = list.length
+      ? "<table><tr><th>id</th><th>dataset</th><th>label</th><th>at</th></tr>" +
+        list.map(e => "<tr><td class='mono'>" + esc(e.id).slice(0, 8) + "</td><td>" + esc(e.dataset) +
+          "</td><td>" + esc(e.label || "") + "</td><td class='muted'>" + esc(e.created_at) + "</td></tr>").join("") + "</table>"
+      : "<span class='muted'>no eval runs yet</span>";
+  } catch (e) { $("e-list").textContent = "error: " + e.message; }
+}
+
+// --- memory ---
+$("m-go").onclick = async () => {
+  const q = $("m-q").value.trim(); if (!q) return;
+  try {
+    const stats = await api("/memory/stats"); $("m-stats").textContent = stats.count + " memories stored";
+    const r = await api("/memory/search?q=" + encodeURIComponent(q) + "&kind=" + encodeURIComponent($("m-kind").value) + "&k=8");
+    $("m-hits").innerHTML = (r.hits || []).length
+      ? r.hits.map(h => "<div class='ev text'><span class='k'>" + esc(h.kind) + " · " + esc(h.key) +
+          " · score " + esc(h.score) + "</span>\n" + esc(h.text) + "</div>").join("")
+      : "<span class='muted'>no matches</span>";
+  } catch (e) { $("m-hits").textContent = "error: " + e.message; }
+};
+</script>
+</body>
+</html>
