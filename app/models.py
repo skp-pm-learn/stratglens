@@ -141,6 +141,15 @@ class NewsSignal(SQLModel, table=True):
     roadmap_impact: str | None = None
 
 
+class Report(SQLModel, table=True):
+    """The final written comparison report for a run (markdown)."""
+
+    id: str = Field(default_factory=_uuid, primary_key=True)
+    run_id: str = Field(index=True, foreign_key="run.id")
+    markdown: str = ""
+    created_at: datetime = Field(default_factory=_now)
+
+
 class MemoryItem(SQLModel, table=True):
     """Relational side of the vector store: one row per stored memory, keyed by
     the embedding id held in Chroma."""
