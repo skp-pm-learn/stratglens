@@ -21,7 +21,7 @@
   nav button { background: transparent; color: var(--muted); border: 1px solid transparent;
     padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; }
   nav button.active { background: var(--panel2); color: var(--fg); border-color: var(--line); }
-  main { padding: 20px; max-width: 1040px; margin: 0 auto; }
+  main { padding: 20px; max-width: 1100px; margin: 0 auto; }
   .view { display: none; } .view.active { display: block; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
     padding: 16px; margin-bottom: 16px; }
@@ -39,7 +39,7 @@
     border: 1px solid var(--line); color: var(--muted); }
   .pill.ok { color: var(--ok); border-color: #2c5; } .pill.bad { color: var(--bad); border-color: #a33; }
   .pill.run { color: var(--accent); }
-  .timeline { font-family: var(--mono); font-size: 12px; }
+  .timeline { font-family: var(--mono); font-size: 12px; max-height: 60vh; overflow: auto; }
   .ev { padding: 7px 10px; border-left: 3px solid var(--line); margin: 6px 0; background: var(--panel2);
     border-radius: 0 8px 8px 0; white-space: pre-wrap; word-break: break-word; }
   .ev.tool_use { border-left-color: var(--accent); }
@@ -53,12 +53,80 @@
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
-  pre.report { white-space: pre-wrap; word-break: break-word; background: var(--panel2);
-    border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 13px; }
   .metric { display: inline-block; min-width: 150px; margin: 6px 12px 6px 0; }
   .metric b { color: var(--fg); } .metric .v { color: var(--accent); font-family: var(--mono); }
   .hint { color: var(--muted); font-size: 12px; }
   a { color: var(--accent); }
+
+  /* --- run sub-navigation --- */
+  .subnav { display: flex; gap: 4px; margin: 4px 0 14px; flex-wrap: wrap; }
+  .subnav button { background: transparent; color: var(--muted); border: 1px solid var(--line);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+  .subnav button.active { background: var(--panel2); color: var(--fg); }
+  .subview { display: none; } .subview.active { display: block; }
+
+  /* --- metric tiles --- */
+  .tiles { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tile { flex: 1; min-width: 120px; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; }
+  .tile .l { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+  .tile .v { font-size: 18px; font-weight: 600; margin-top: 3px; font-family: var(--mono); }
+
+  /* --- rendered report --- */
+  .report-wrap { display: grid; grid-template-columns: 210px 1fr; gap: 16px; }
+  @media (max-width: 780px) { .report-wrap { grid-template-columns: 1fr; } }
+  .toc { position: sticky; top: 10px; align-self: start; font-size: 12px; max-height: 82vh; overflow: auto; }
+  .toc a { display: block; color: var(--muted); text-decoration: none; padding: 4px 8px;
+    border-left: 2px solid var(--line); margin: 2px 0; border-radius: 0 4px 4px 0; }
+  .toc a:hover { color: var(--fg); border-left-color: var(--accent); background: var(--panel2); }
+  .rtoolbar { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+  .report-title { font-size: 18px; margin: 0 0 12px; }
+  details.sec { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+    margin: 0 0 10px; padding: 2px 14px; }
+  details.sec > summary { cursor: pointer; font-weight: 600; padding: 9px 0; list-style: none; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary::before { content: "▸"; color: var(--accent); margin-right: 8px;
+    display: inline-block; transition: transform .15s; }
+  details.sec[open] > summary::before { transform: rotate(90deg); }
+  .md h4 { margin: 12px 0 6px; font-size: 13px; color: var(--accent); }
+  .md p { margin: 8px 0; } .md ul, .md ol { margin: 8px 0; padding-left: 22px; } .md li { margin: 3px 0; }
+  .md code { background: #0c0f1d; padding: 1px 5px; border-radius: 5px; font-family: var(--mono); font-size: 12px; }
+  .md blockquote { border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 12px; color: var(--muted); }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+  .md table { margin: 8px 0; } .md strong { color: var(--fg); }
+  pre.report { white-space: pre-wrap; word-break: break-word; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 13px; }
+
+  /* --- analysis / findings --- */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .chip { cursor: pointer; font-size: 12px; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); background: var(--panel2); }
+  .chip.active { color: #0b1020; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .chip .n { opacity: .65; margin-left: 5px; }
+  .filters select { width: auto; min-width: 150px; }
+  .spot { background: linear-gradient(180deg, rgba(240,168,104,.10), transparent);
+    border: 1px solid #3a3450; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+  .spot .h { color: var(--warn); font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+  .fcard { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; border-left: 3px solid var(--line); }
+  .fcard.whitespace { border-left-color: var(--warn); }
+  .fcard.overlap { border-left-color: var(--accent); }
+  .fcard.position { border-left-color: var(--ok); }
+  .fcard .st { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .fcard, .ncard, .md { overflow-wrap: anywhere; }
+  .ev-links a { word-break: break-all; }
+  .fcard .meta { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+  .conf { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
+  .conf > i { display: block; height: 100%; background: var(--accent); }
+  .fcard.whitespace .conf > i { background: var(--warn); }
+  .fcard.position .conf > i { background: var(--ok); }
+  .ev-links a { display: inline-block; margin: 3px 6px 0 0; font-size: 11px; }
+  .group-h { margin: 18px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .news { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+  .ncard { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 11px; }
+  .ncard .h { font-weight: 600; margin-bottom: 5px; }
+  .empty { color: var(--muted); padding: 10px 0; }
 </style>
 </head>
 <body>
@@ -78,7 +146,7 @@
   <section class="view active" id="view-new">
     <div class="card">
       <h3>Start a comparison</h3>
-      <p class="hint">Create your baseline company from a capability document, then name 2–3 competitors.
+      <p class="hint">Create your baseline company from a capability document, then name 1–3 competitors.
         A live agent run needs the server configured with an API key + Claude CLI.</p>
       <label>Your company name</label>
       <input id="f-name" placeholder="NorthStar Analytics" />
@@ -87,7 +155,7 @@
       <label>Capability document (paste)</label>
       <textarea id="f-doc" placeholder="Describe your product's capabilities, categories, positioning…"></textarea>
       <label>Competitors (comma-separated, 1–3)</label>
-      <input id="f-competitors" placeholder="Acme Data, Globex Cloud" />
+      <input id="f-competitors" placeholder="Databricks, Snowflake" />
       <button class="primary" id="f-go">Create &amp; run</button>
       <div id="f-status" class="hint" style="margin-top:10px"></div>
     </div>
@@ -97,18 +165,49 @@
   <section class="view" id="view-run">
     <div class="card">
       <div class="row">
-        <div><label>Run id</label><input id="r-id" placeholder="run id" /></div>
+        <div style="flex:2"><label>Run id</label><input id="r-id" placeholder="run id" /></div>
+        <div style="flex:2"><label>Recent runs</label>
+          <select id="r-recent"><option value="">— pick a recent run —</option></select></div>
         <button class="ghost" id="r-load">Attach</button>
         <span id="r-status" class="pill">idle</span>
       </div>
-      <p class="hint">Live timeline streams over SSE. Report + findings load on completion.</p>
     </div>
-    <div class="card"><h3>Live timeline</h3><div id="r-timeline" class="timeline"></div></div>
-    <div class="card" id="r-report-card" style="display:none">
-      <h3>Report</h3><pre class="report" id="r-report"></pre>
+
+    <div class="tiles" id="r-tiles" style="display:none"></div>
+
+    <div class="subnav" id="r-subnav" style="display:none">
+      <button data-sub="timeline" class="active">Live timeline</button>
+      <button data-sub="report">Report</button>
+      <button data-sub="analysis">Analysis &amp; whitespace</button>
     </div>
-    <div class="card" id="r-findings-card" style="display:none">
-      <h3>Findings</h3><div id="r-findings"></div>
+
+    <div class="subview active" id="sub-timeline">
+      <div class="card"><h3>Live timeline</h3>
+        <p class="hint">Streams over SSE: orchestrator, subagents, tool calls, guardrail decisions.</p>
+        <div id="r-timeline" class="timeline"></div></div>
+    </div>
+
+    <div class="subview" id="sub-report">
+      <div class="card" id="r-report-card">
+        <div class="rtoolbar">
+          <h3 style="margin:0;flex:1">Report</h3>
+          <button class="ghost" id="r-expand">Expand all</button>
+          <button class="ghost" id="r-collapse">Collapse all</button>
+          <button class="ghost" id="r-raw-toggle">Raw markdown</button>
+          <button class="ghost" id="r-copy">Copy</button>
+        </div>
+        <div id="r-report-rendered"><p class="empty">Report renders here when the run completes.</p></div>
+        <pre class="report" id="r-report-raw" style="display:none"></pre>
+      </div>
+    </div>
+
+    <div class="subview" id="sub-analysis">
+      <div class="card">
+        <div id="a-filters" class="filters"></div>
+        <div id="a-spot"></div>
+        <div id="a-groups"></div>
+        <div id="a-news"></div>
+      </div>
     </div>
   </section>
 
@@ -164,13 +263,66 @@ const api = (p, opt) => fetch(p, opt).then(async r => {
   const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch {}
   if (!r.ok) throw new Error(j.detail || r.status); return j;
 });
-const esc = (s) => (s == null ? "" : String(s));
+const esc = (s) => (s == null ? "" : String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"));
 
 // --- tabs ---
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showView(b.dataset.view));
 function showView(v) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v));
+  if (v === "run") loadRecentRuns();
+}
+// --- run sub-tabs ---
+document.querySelectorAll("#r-subnav button").forEach(b => b.onclick = () => showSub(b.dataset.sub));
+function showSub(s) {
+  document.querySelectorAll("#r-subnav button").forEach(b => b.classList.toggle("active", b.dataset.sub === s));
+  document.querySelectorAll(".subview").forEach(v => v.classList.toggle("active", v.id === "sub-" + s));
+}
+
+// --- inline + block markdown renderer (safe: input is pre-escaped) ---
+const TOK = i => "\u0000" + i + "\u0001";
+function inlineMd(t) {
+  const stash = [];
+  t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, txt, url) => {
+    stash.push('<a href="' + url + '" target="_blank" rel="noopener">' + txt + '</a>'); return TOK(stash.length - 1);
+  });
+  t = t.replace(/(https?:\/\/[^\s<>()]+)/g, (m) => {
+    let url = m, tail = ""; const tm = url.match(/[.,;:!?]+$/); if (tm) { tail = tm[0]; url = url.slice(0, -tail.length); }
+    stash.push('<a href="' + url + '" target="_blank" rel="noopener">' + url + '</a>'); return TOK(stash.length - 1) + tail;
+  });
+  t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+  t = t.replace(/(^|[^*])\*([^*\s][^*]*)\*(?!\*)/g, "$1<em>$2</em>");
+  t = t.replace(/\u0000(\d+)\u0001/g, (m, i) => stash[+i]);
+  return t;
+}
+function renderReportMd(md) {
+  md = (md || "").replace(/\r\n/g, "\n");
+  const lines = md.split("\n");
+  let title = "Report", toc = [], out = [], sec = null, secIdx = 0, listBuf = null, listType = null, para = [];
+  const pushHtml = (h) => { if (sec) sec.body.push(h); else out.push(h); };
+  const flushPara = () => { if (para.length) { pushHtml("<p>" + inlineMd(esc(para.join(" "))) + "</p>"); para = []; } };
+  const flushList = () => { if (listBuf) { pushHtml("<" + listType + ">" + listBuf + "</" + listType + ">"); listBuf = null; listType = null; } };
+  const closeSection = () => {
+    if (!sec) return; const s = sec; sec = null;
+    out.push('<details class="sec" open id="' + s.id + '"><summary>' + inlineMd(esc(s.text)) +
+      '</summary><div class="md">' + s.body.join("\n") + '</div></details>');
+  };
+  const openSection = (text) => { flushPara(); flushList(); closeSection(); secIdx++; sec = { id: "sec-" + secIdx, text, body: [] }; toc.push({ id: sec.id, text }); };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, ""); let m;
+    if (/^#\s+/.test(line)) { flushPara(); flushList(); title = line.replace(/^#\s+/, ""); continue; }
+    if ((m = line.match(/^##\s+(.*)/))) { openSection(m[1]); continue; }
+    if ((m = line.match(/^###\s+(.*)/))) { flushPara(); flushList(); pushHtml("<h4>" + inlineMd(esc(m[1])) + "</h4>"); continue; }
+    if (/^(---|\*\*\*|___)\s*$/.test(line)) { flushPara(); flushList(); pushHtml("<hr>"); continue; }
+    if ((m = line.match(/^\s*[-*]\s+(.*)/))) { flushPara(); if (listType && listType !== "ul") flushList(); listType = "ul"; listBuf = (listBuf || "") + "<li>" + inlineMd(esc(m[1])) + "</li>"; continue; }
+    if ((m = line.match(/^\s*\d+\.\s+(.*)/))) { flushPara(); if (listType && listType !== "ol") flushList(); listType = "ol"; listBuf = (listBuf || "") + "<li>" + inlineMd(esc(m[1])) + "</li>"; continue; }
+    if ((m = line.match(/^>\s?(.*)/))) { flushPara(); flushList(); pushHtml("<blockquote>" + inlineMd(esc(m[1])) + "</blockquote>"); continue; }
+    if (line.trim() === "") { flushPara(); flushList(); continue; }
+    flushList(); para.push(line.trim());
+  }
+  flushPara(); flushList(); closeSection();
+  return { title, toc, html: out.join("\n") };
 }
 
 // --- new comparison ---
@@ -191,8 +343,22 @@ $("f-go").onclick = async () => {
   } catch (e) { $("f-status").textContent = "Error: " + e.message; }
 };
 
+// --- recent runs picker ---
+async function loadRecentRuns() {
+  try {
+    const runs = await api("/runs");
+    const sel = $("r-recent");
+    sel.innerHTML = "<option value=''>— pick a recent run —</option>" + (runs || []).slice(0, 25).map(r => {
+      const comps = (r.competitor_names || []).join(", ");
+      return "<option value='" + esc(r.id) + "'>" + esc((r.status || "").padEnd(9)) + " · " +
+        esc(comps || r.id.slice(0, 8)) + "</option>";
+    }).join("");
+  } catch {}
+}
+$("r-recent").onchange = (e) => { if (e.target.value) { $("r-id").value = e.target.value; attachRun(e.target.value); } };
+
 // --- run (live SSE) ---
-let evtSource = null, pollTimer = null;
+let evtSource = null, pollTimer = null, curFindings = null, typeFilter = "all", compFilter = "all";
 $("r-load").onclick = () => attachRun($("r-id").value.trim());
 
 function addEvent(cls, html) {
@@ -202,8 +368,13 @@ function addEvent(cls, html) {
 function attachRun(runId) {
   if (!runId) return;
   if (evtSource) evtSource.close(); if (pollTimer) clearInterval(pollTimer);
-  $("r-timeline").innerHTML = ""; $("r-report-card").style.display = "none"; $("r-findings-card").style.display = "none";
+  $("r-timeline").innerHTML = ""; $("r-tiles").style.display = "none"; $("r-subnav").style.display = "flex";
+  $("r-report-rendered").innerHTML = "<p class='empty'>Report renders here when the run completes.</p>";
+  $("a-spot").innerHTML = ""; $("a-groups").innerHTML = ""; $("a-news").innerHTML = ""; $("a-filters").innerHTML = "";
+  curFindings = null; typeFilter = "all"; compFilter = "all";
+  showSub("timeline");
   $("r-status").textContent = "connecting"; $("r-status").className = "pill run";
+  $("t-id").value = runId;
   evtSource = new EventSource("/runs/" + runId + "/events");
   evtSource.addEventListener("open", () => addEvent("text", "<span class='k'>stream opened</span>"));
   evtSource.addEventListener("message", (m) => {
@@ -224,33 +395,130 @@ function attachRun(runId) {
   pollTimer = setInterval(() => loadRun(runId, true), 2500);
   loadRun(runId);
 }
+
+function fmtUsd(v) { return v == null ? "—" : "$" + Number(v).toFixed(4); }
+function renderTiles(run, nFind, nNews) {
+  const lat = run.latency_ms ? (run.latency_ms / 1000).toFixed(1) + "s" : "—";
+  const tiles = [
+    ["status", run.status], ["cost", fmtUsd(run.total_cost_usd)],
+    ["tokens", run.total_tokens != null ? Number(run.total_tokens).toLocaleString() : "—"],
+    ["latency", lat], ["competitors", (run.competitor_names || []).length],
+    ["findings", nFind == null ? "—" : nFind], ["news", nNews == null ? "—" : nNews],
+  ];
+  $("r-tiles").innerHTML = tiles.map(([l, v]) => "<div class='tile'><div class='l'>" + esc(l) +
+    "</div><div class='v'>" + esc(v) + "</div></div>").join("");
+  $("r-tiles").style.display = "flex";
+}
+
 async function loadRun(runId, quiet) {
   try {
     const run = await api("/runs/" + runId);
     $("r-status").textContent = run.status; $("r-status").className = "pill " +
       (run.status === "completed" ? "ok" : run.status === "failed" ? "bad" : "run");
+    renderTiles(run, curFindings ? (curFindings.findings || []).length : null, curFindings ? (curFindings.news || []).length : null);
     if (run.status === "completed" || run.status === "failed") {
       if (pollTimer) clearInterval(pollTimer);
-      try {
-        const rep = await api("/runs/" + runId + "/report");
-        $("r-report").textContent = rep.markdown || "(empty)"; $("r-report-card").style.display = "block";
-      } catch {}
-      try {
-        const f = await api("/runs/" + runId + "/findings");
-        renderFindings(f); $("r-findings-card").style.display = "block";
-      } catch {}
+      let rep = null, f = null;
+      try { rep = await api("/runs/" + runId + "/report"); renderReport(rep.markdown || ""); } catch {}
+      try { f = await api("/runs/" + runId + "/findings"); curFindings = f; renderAnalysis(); } catch {}
+      renderTiles(run, f ? (f.findings || []).length : null, f ? (f.news || []).length : null);
+      if (run.status === "completed" && rep) showSub("report");
     }
   } catch (e) { if (!quiet) $("r-status").textContent = "error: " + e.message; }
 }
-function renderFindings(f) {
-  const rows = (f.findings || []).map(x =>
-    "<tr><td><span class='pill'>" + esc(x.type) + "</span></td><td>" + esc(x.statement) +
-    "</td><td class='mono'>" + (x.evidence || []).map(esc).join("<br>") + "</td></tr>").join("");
-  const news = (f.news || []).map(n => "<li>" + esc(n.headline) +
-    (n.url ? " <a href='" + esc(n.url) + "' target='_blank'>↗</a>" : "") + "</li>").join("");
-  $("r-findings").innerHTML =
-    (rows ? "<table><tr><th>type</th><th>statement</th><th>evidence</th></tr>" + rows + "</table>" : "<p class='muted'>No structured findings.</p>") +
-    (news ? "<h3 style='margin-top:14px'>News signals</h3><ul>" + news + "</ul>" : "");
+
+// --- report rendering ---
+let reportRaw = "";
+function renderReport(md) {
+  reportRaw = md;
+  if (!md) { $("r-report-rendered").innerHTML = "<p class='empty'>(empty report)</p>"; return; }
+  const { title, toc, html } = renderReportMd(md);
+  const tocHtml = toc.length
+    ? "<div class='toc'>" + toc.map(s => "<a href='#" + s.id + "' data-sec='" + s.id + "'>" + esc(s.text) + "</a>").join("") + "</div>"
+    : "<div></div>";
+  $("r-report-rendered").innerHTML =
+    "<div class='report-wrap'>" + tocHtml +
+    "<div><div class='report-title'>" + inlineMd(esc(title)) + "</div>" + html + "</div></div>";
+  $("r-report-raw").textContent = md;
+  // TOC clicks: ensure section open + scroll
+  $("r-report-rendered").querySelectorAll(".toc a").forEach(a => a.onclick = (ev) => {
+    ev.preventDefault(); const t = document.getElementById(a.dataset.sec);
+    if (t) { t.open = true; t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+}
+$("r-expand").onclick = () => $("r-report-rendered").querySelectorAll("details.sec").forEach(d => d.open = true);
+$("r-collapse").onclick = () => $("r-report-rendered").querySelectorAll("details.sec").forEach(d => d.open = false);
+$("r-raw-toggle").onclick = () => {
+  const raw = $("r-report-raw"), ren = $("r-report-rendered"), on = raw.style.display === "none";
+  raw.style.display = on ? "block" : "none"; ren.style.display = on ? "none" : "block";
+  $("r-raw-toggle").textContent = on ? "Rendered" : "Raw markdown";
+};
+$("r-copy").onclick = async () => { try { await navigator.clipboard.writeText(reportRaw); $("r-copy").textContent = "Copied ✓"; setTimeout(() => $("r-copy").textContent = "Copy", 1200); } catch {} };
+
+// --- analysis (findings + whitespace) ---
+const TYPE_LABEL = { overlap: "Overlaps", whitespace: "Whitespace", position: "Market position" };
+function renderAnalysis() {
+  if (!curFindings) return;
+  const finds = curFindings.findings || [], news = curFindings.news || [];
+  const counts = { all: finds.length }; finds.forEach(f => counts[f.type] = (counts[f.type] || 0) + 1);
+  const comps = Array.from(new Set(finds.map(f => f.competitor || "Overall")));
+  // filters
+  const chips = ["all", "whitespace", "overlap", "position"].filter(t => t === "all" || counts[t])
+    .map(t => "<span class='chip" + (typeFilter === t ? " active" : "") + "' data-t='" + t + "'>" +
+      (t === "all" ? "All" : TYPE_LABEL[t]) + "<span class='n'>" + (counts[t] || 0) + "</span></span>").join("");
+  const compSel = "<select id='a-comp'><option value='all'>All competitors</option>" +
+    comps.map(c => "<option value='" + esc(c) + "'" + (compFilter === c ? " selected" : "") + ">" + esc(c) + "</option>").join("") + "</select>";
+  $("a-filters").innerHTML = chips + compSel;
+  $("a-filters").querySelectorAll(".chip").forEach(c => c.onclick = () => { typeFilter = c.dataset.t; renderAnalysis(); });
+  const cs = $("a-comp"); if (cs) cs.onchange = () => { compFilter = cs.value; renderAnalysis(); };
+
+  const match = (f) => (typeFilter === "all" || f.type === typeFilter) && (compFilter === "all" || (f.competitor || "Overall") === compFilter);
+
+  // whitespace spotlight (always shows whitespace unless filtered out by competitor)
+  const ws = finds.filter(f => f.type === "whitespace" && (compFilter === "all" || (f.competitor || "Overall") === compFilter));
+  if (ws.length && (typeFilter === "all" || typeFilter === "whitespace")) {
+    $("a-spot").innerHTML = "<div class='spot'><div class='h'>⬡ Whitespace — gaps & opportunities (" + ws.length + ")</div>" +
+      "<p class='hint' style='margin:0 0 10px'>Where no competitor plays well, or only your company does — the openings worth attacking.</p>" +
+      "<div class='grid2'>" + ws.map(fcard).join("") + "</div></div>";
+  } else { $("a-spot").innerHTML = ""; }
+
+  // grouped remaining findings
+  const order = ["whitespace", "overlap", "position"];
+  let groupsHtml = "";
+  order.forEach(t => {
+    if (typeFilter !== "all" && typeFilter !== t) return;
+    if (t === "whitespace") return; // shown in spotlight
+    const rows = finds.filter(f => f.type === t && match(f));
+    if (!rows.length) return;
+    groupsHtml += "<div class='group-h'>" + esc(TYPE_LABEL[t]) + " · " + rows.length + "</div><div class='grid2'>" + rows.map(fcard).join("") + "</div>";
+  });
+  // when whitespace is the active filter, also list them in the groups area? already in spotlight; keep groups empty.
+  $("a-groups").innerHTML = groupsHtml || (($("a-spot").innerHTML) ? "" : "<p class='empty'>No findings match this filter.</p>");
+
+  // news
+  if (news.length) {
+    $("a-news").innerHTML = "<div class='group-h'>News signals · " + news.length + "</div><div class='news'>" +
+      news.map(n => "<div class='ncard'><div class='h'>" + inlineMd(esc(n.headline || "")) +
+        (n.url ? " <a href='" + esc(n.url) + "' target='_blank' rel='noopener'>↗</a>" : "") + "</div>" +
+        "<div class='meta'>" + (n.competitor ? "<span class='pill'>" + esc(n.competitor) + "</span>" : "") +
+        (n.published ? "<span class='muted'>" + esc(n.published) + "</span>" : "") + "</div>" +
+        (n.roadmap_impact ? "<p class='hint' style='margin:6px 0 0'>" + inlineMd(esc(n.roadmap_impact)) + "</p>" : "") +
+        "</div>").join("") + "</div>";
+  } else { $("a-news").innerHTML = ""; }
+}
+function fcard(f) {
+  const conf = Math.max(0, Math.min(1, Number(f.confidence) || 0));
+  const ev = (f.evidence || []).map(e => {
+    const s = String(e);
+    return /^https?:\/\//.test(s) ? "<a href='" + esc(s) + "' target='_blank' rel='noopener'>source ↗</a>" : "<span class='muted'>" + esc(s) + "</span>";
+  });
+  return "<div class='fcard " + esc(f.type) + "'>" +
+    "<div class='st'>" + inlineMd(esc(f.statement || "")) + "</div>" +
+    "<div class='conf' title='confidence " + conf.toFixed(2) + "'><i style='width:" + (conf * 100).toFixed(0) + "%'></i></div>" +
+    "<div class='meta'><span class='pill'>" + esc(TYPE_LABEL[f.type] || f.type) + "</span>" +
+    (f.competitor ? "<span class='pill'>" + esc(f.competitor) + "</span>" : "<span class='pill'>Overall</span>") +
+    "<span class='muted'>conf " + conf.toFixed(2) + "</span></div>" +
+    (ev.length ? "<div class='ev-links'>" + ev.join("") + "</div>" : "") + "</div>";
 }
 
 // --- traces ---
