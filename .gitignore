@@ -16,6 +16,9 @@ env/
 .env.*
 !.env.example
 
+# Runtime data (sqlite db, chroma vector store)
+data/
+
 # Test / coverage
 .pytest_cache/
 .coverage

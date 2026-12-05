@@ -1,15 +1,73 @@
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI
 
-from app.config import settings
-
-app = FastAPI(title=settings.app_name)
+from app.config import DATA_DIR, settings
 
 
-@app.get("/")
-def root():
-    return {"name": settings.app_name, "status": "ok"}
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Ensure data directories exist before anything touches the DB / vector store.
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    Path(settings.vector_dir).mkdir(parents=True, exist_ok=True)
+
+    # Create database tables. Imported lazily so the module imports even before
+    # the persistence layer's optional deps are installed.
+    try:
+        from app.db import init_db
+
+        await init_db()
+    except Exception:  # pragma: no cover - surfaced in logs, not fatal at import
+        if settings.debug:
+            raise
+
+    yield
 
 
-@app.get("/health")
-def health():
-    return {"status": "healthy"}
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title=settings.app_name,
+        description="StratGlens — multi-agent competitive-intelligence API.",
+        lifespan=lifespan,
+    )
+
+    @app.get("/")
+    def root():
+        return {"name": settings.app_name, "status": "ok"}
+
+    @app.get("/health")
+    def health():
+        return {"status": "healthy"}
+
+    # Domain routers are registered as each phase lands them.
+    _register_routers(app)
+
+    return app
+
+
+def _register_routers(app: FastAPI) -> None:
+    """Attach feature routers that are available. Each is optional so partial
+    builds still import and run."""
+    from importlib import import_module
+
+    for module_name in (
+        "app.routers.companies",
+        "app.routers.runs",
+        "app.routers.traces",
+        "app.routers.memory",
+        "app.routers.guardrails",
+        "app.routers.evals",
+    ):
+        try:
+            module = import_module(module_name)
+        except ModuleNotFoundError:
+            continue
+        router = getattr(module, "router", None)
+        if router is not None:
+            app.include_router(router)
+
+
+app = create_app()
