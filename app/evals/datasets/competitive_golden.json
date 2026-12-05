@@ -1,0 +1,22 @@
+{
+  "name": "competitive_golden",
+  "description": "Golden competitive-comparison cases with reference reports for offline eval of the metric + judge pipeline.",
+  "cases": [
+    {
+      "id": "data-warehouse",
+      "baseline_name": "NorthStar Analytics",
+      "competitors": ["Acme Data", "Globex Cloud"],
+      "expected_keywords": ["analytics", "pricing", "dashboard", "ingestion"],
+      "min_citations": 3,
+      "report": "# StratGlens Comparison — NorthStar Analytics\n\n## Executive summary\n- Acme Data and Globex Cloud both match NorthStar's SQL analytics; differentiation must come from governance and realtime ingestion.\n\n## Capability overlaps\n- Both competitors offer managed SQL analytics and BI dashboards (https://acme.example/product) (https://globex.example/analytics).\n- Usage-based pricing is common across the set (https://acme.example/pricing).\n\n## Whitespace & opportunities\n- No competitor offers offline-first mobile dashboards; this is open whitespace (https://globex.example/docs).\n- Fine-grained data-governance lineage is weak across the set.\n\n## Market position\nAcme Data is positioned as an enterprise warehouse for regulated industries (https://acme.example/about).\nGlobex Cloud targets mid-market teams with fast self-serve ingestion (https://globex.example/about).\n\n## News signals & roadmap impact\n- Acme Data raised a Series C to fund enterprise governance features (https://news.example/acme-series-c) — expect faster compliance investment.\n"
+    },
+    {
+      "id": "observability",
+      "baseline_name": "Lumen Observe",
+      "competitors": ["Acme Metrics", "Zen Traces"],
+      "expected_keywords": ["traces", "metrics", "logs", "alerting"],
+      "min_citations": 3,
+      "report": "# StratGlens Comparison — Lumen Observe\n\n## Executive summary\n- Both competitors cover metrics and traces; Lumen's edge is unified logs + alerting.\n\n## Capability overlaps\n- Acme Metrics and Zen Traces both provide distributed tracing and metrics dashboards (https://acme.example/traces) (https://zen.example/metrics).\n- Standard alerting integrations are table stakes (https://zen.example/alerting).\n\n## Whitespace & opportunities\n- Neither competitor offers log analytics in the same plane as traces; this is a gap (https://acme.example/docs).\n\n## Market position\nAcme Metrics targets large SRE orgs (https://acme.example/about).\nZen Traces is a developer-first, low-config entrant (https://zen.example/about).\n\n## News signals & roadmap impact\n- Zen Traces announced an OpenTelemetry-native pivot (https://news.example/zen-otel) — expect broader integration coverage.\n"
+    }
+  ]
+}
