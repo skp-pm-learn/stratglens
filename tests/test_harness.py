@@ -131,6 +131,16 @@ def test_build_options_wires_subagents_tools_and_memory_server():
     assert opts.setting_sources == ["project"]
 
 
+def test_build_options_attaches_guardrail_hooks():
+    from app.guardrails import GuardrailConfig, GuardrailEngine
+
+    store = make_store()
+    engine = GuardrailEngine(GuardrailConfig())
+    opts = build_options(store=store, guardrails=engine)
+    assert opts.hooks is not None
+    assert set(opts.hooks.keys()) == {"UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"}
+
+
 def test_compose_comparison_prompt_mentions_competitors():
     prompt = compose_comparison_prompt("MyCo", ["Acme", "Globex"], baseline_profile_text=None)
     assert "MyCo" in prompt

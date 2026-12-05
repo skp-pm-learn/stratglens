@@ -61,6 +61,7 @@ def build_options(
     worker_model: str | None = None,
     synthesis_model: str | None = None,
     hooks: dict[str, Any] | None = None,
+    guardrails: Any = None,
     can_use_tool: Callable[..., Any] | None = None,
     permission_mode: str = "bypassPermissions",
     max_turns: int | None = None,
@@ -103,6 +104,9 @@ def build_options(
         include_hook_events=True,
         env=env,
     )
+    # A GuardrailEngine supplies the hooks unless explicit hooks are given.
+    if hooks is None and guardrails is not None:
+        hooks = guardrails.build_hooks()
     if hooks is not None:
         options.hooks = hooks
     if can_use_tool is not None:
