@@ -127,6 +127,25 @@
   .ncard { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 11px; }
   .ncard .h { font-weight: 600; margin-bottom: 5px; }
   .empty { color: var(--muted); padding: 10px 0; }
+  .bad { color: var(--bad); }
+
+  /* --- inline help + friendly memory/eval widgets --- */
+  .help { background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 11px 13px; margin-bottom: 14px; font-size: 12.5px; color: var(--muted); }
+  .help b { color: var(--fg); } .help code { background: #0c0f1d; padding: 1px 5px; border-radius: 5px; font-family: var(--mono); }
+  .help ol { margin: 7px 0 0; padding-left: 18px; } .help li { margin: 2px 0; }
+  .ex { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .ex .exlabel { font-size: 11px; color: var(--muted); margin-right: 2px; }
+  .score { height: 5px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 6px 0; max-width: 170px; }
+  .score > i { display: block; height: 100%; background: var(--accent); }
+  .mcard { background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--ok);
+    border-radius: 10px; padding: 11px; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .mcard .k { color: var(--muted); font-size: 11px; margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+  .metric-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .metric-card .name { font-weight: 600; } .metric-card .desc { color: var(--muted); font-size: 11px; margin: 3px 0 8px; min-height: 28px; }
+  .metric-card .big { font-family: var(--mono); font-size: 22px; }
+  .metric-card .kv { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px; }
 </style>
 </head>
 <body>
@@ -226,34 +245,56 @@
   <!-- EVALS -->
   <section class="view" id="view-evals">
     <div class="card">
+      <div class="help">
+        <b>What is this?</b> The evaluation pipeline scores StratGlens output quality against a
+        <b>golden dataset</b> of reference reports, and tracks whether quality improves or regresses
+        over time. It runs <b>offline</b> (no API key, no cost) using deterministic metrics; LLM-judge
+        metrics switch on automatically when an API key is configured.
+        <ol>
+          <li>Leave the dataset as <code>competitive_golden</code> (the built-in set).</li>
+          <li>Click <b>Run eval</b> — it scores every case and records the run.</li>
+          <li>Read the metric cards; <b>Δ vs previous</b> shows regression (▼) or improvement (▲).</li>
+        </ol>
+      </div>
       <div class="row">
         <div><label>Dataset</label><input id="e-dataset" value="competitive_golden" /></div>
         <button class="primary" id="e-run" style="margin-top:0">Run eval</button>
         <button class="ghost" id="e-refresh">Refresh list</button>
       </div>
-      <div id="e-summary" style="margin-top:12px"></div>
+      <div id="e-summary" style="margin-top:12px"><span class="muted">Click “Run eval” to score the dataset — it’s free and offline.</span></div>
     </div>
-    <div class="card"><h3>Eval runs</h3><div id="e-list" class="muted">—</div></div>
+    <div class="card"><h3>Past eval runs</h3><div id="e-list" class="muted">—</div></div>
   </section>
 
   <!-- MEMORY -->
   <section class="view" id="view-memory">
     <div class="card">
-      <div class="row">
-        <div><label>Search memory</label><input id="m-q" placeholder="data warehouse analytics" /></div>
-        <div style="flex:0 0 200px"><label>Kind</label>
-          <select id="m-kind">
-            <option value="">any</option>
-            <option value="capability_profile">capability_profile</option>
-            <option value="competitor_dossier">competitor_dossier</option>
-            <option value="research_note">research_note</option>
-            <option value="fact">fact</option>
-          </select></div>
-        <button class="ghost" id="m-go">Search</button>
+      <div class="help">
+        <b>What is this?</b> StratGlens remembers what it learns — your capability profiles, researched
+        competitor dossiers, and notes — as <b>semantic memory</b>. Search by <b>meaning</b>, not exact
+        words: type a concept and the closest stored items come back, each with a similarity score.
+        <ol>
+          <li>Type a topic, or click an example below.</li>
+          <li>Optionally narrow by <b>kind</b>.</li>
+          <li>Press <b>Enter</b> or click <b>Search</b>.</li>
+        </ol>
       </div>
-      <div id="m-stats" class="hint" style="margin-top:8px"></div>
+      <div class="row">
+        <div><label>Search by meaning</label><input id="m-q" placeholder="e.g. data warehouse analytics" /></div>
+        <div style="flex:0 0 240px"><label>Kind (optional)</label>
+          <select id="m-kind">
+            <option value="">any kind</option>
+            <option value="capability_profile">capability_profile — a company's capabilities</option>
+            <option value="competitor_dossier">competitor_dossier — researched facts</option>
+            <option value="research_note">research_note — notes from a run</option>
+            <option value="fact">fact — individual facts</option>
+          </select></div>
+        <button class="primary" id="m-go" style="margin-top:0">Search</button>
+      </div>
+      <div class="ex" id="m-examples"></div>
+      <div id="m-stats" class="hint" style="margin-top:10px"></div>
     </div>
-    <div class="card"><h3>Matches</h3><div id="m-hits" class="muted">—</div></div>
+    <div class="card"><h3>Matches</h3><div id="m-hits" class="muted">Search above to see stored memories.</div></div>
   </section>
 </main>
 
@@ -271,6 +312,8 @@ function showView(v) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v));
   if (v === "run") loadRecentRuns();
+  if (v === "memory") loadMemoryStats();
+  if (v === "evals") loadEvals();
 }
 // --- run sub-tabs ---
 document.querySelectorAll("#r-subnav button").forEach(b => b.onclick = () => showSub(b.dataset.sub));
@@ -541,21 +584,42 @@ $("t-load").onclick = async () => {
 };
 
 // --- evals ---
+const METRIC_INFO = {
+  citation_coverage: "Share of competitor claims that carry a source URL.",
+  schema_validity: "Report includes all required sections (overlaps, whitespace, positioning, news).",
+  competitor_coverage: "Every named competitor actually appears in the report.",
+  keyword_recall: "Expected themes from the reference report are present.",
+  judge_groundedness: "LLM judge: are the report's claims supported by the cited evidence?",
+  judge_completeness: "LLM judge: does the report cover all the aspects it should?",
+};
+const prettyMetric = (k) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 $("e-run").onclick = async () => {
-  $("e-summary").textContent = "Running eval…";
+  $("e-summary").innerHTML = "<span class='muted'>Running eval… scoring each case.</span>";
   try {
     const s = await api("/evals/run", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ dataset: $("e-dataset").value.trim() }) });
-    const metrics = Object.entries(s.metrics || {}).map(([k, v]) =>
-      "<span class='metric'><b>" + esc(k) + "</b><br><span class='v'>" + esc(v.mean_score) +
-      "</span> mean · " + esc(v.pass_rate) + " pass</span>").join("");
-    const reg = Object.entries(s.regression || {}).filter(([, v]) => v != null)
-      .map(([k, v]) => esc(k) + ": " + (v >= 0 ? "+" : "") + esc(v)).join(" · ");
-    $("e-summary").innerHTML = "<p class='hint'>run " + esc(s.eval_run_id) + " · " + esc(s.num_cases) + " cases</p>" +
-      metrics + (reg ? "<p class='hint'>Δ vs prev: " + reg + "</p>" : "");
-    loadEvals();
-  } catch (e) { $("e-summary").textContent = "error: " + e.message; }
+    renderEvalSummary(s); loadEvals();
+  } catch (e) { $("e-summary").innerHTML = "<span class='bad'>error: " + esc(e.message) + "</span>"; }
 };
+function renderEvalSummary(s) {
+  const cards = Object.entries(s.metrics || {}).map(([k, v]) => {
+    const mean = Number(v.mean_score); const pct = isNaN(mean) ? 0 : Math.round(mean * 100);
+    return "<div class='metric-card'><div class='name'>" + esc(prettyMetric(k)) + "</div>" +
+      "<div class='desc'>" + esc(METRIC_INFO[k] || "") + "</div>" +
+      "<div class='big'>" + (isNaN(mean) ? esc(v.mean_score) : mean.toFixed(2)) + "</div>" +
+      "<div class='score'><i style='width:" + pct + "%'></i></div>" +
+      "<div class='kv'><span>mean score</span><span>" + esc(v.pass_rate) + " pass-rate</span></div></div>";
+  }).join("");
+  const reg = Object.entries(s.regression || {}).filter(([, v]) => v != null)
+    .map(([k, v]) => { const up = v >= 0; return "<span class='pill " + (up ? "ok" : "bad") + "'>" +
+      esc(prettyMetric(k)) + " " + (up ? "▲ +" : "▼ ") + esc(v) + "</span>"; }).join(" ");
+  $("e-summary").innerHTML =
+    "<p class='hint'>Run <span class='mono'>" + esc(String(s.eval_run_id || "").slice(0, 8)) + "</span> · " +
+      esc(s.num_cases) + " cases scored. A metric's <b>pass-rate</b> is the share of cases above its threshold.</p>" +
+    "<div class='metrics-grid'>" + cards + "</div>" +
+    (reg ? "<p class='hint' style='margin-top:10px'>Δ vs previous run: " + reg + "</p>"
+         : "<p class='hint' style='margin-top:10px'>No previous run to compare against yet — run it again to see a trend.</p>");
+}
 $("e-refresh").onclick = () => loadEvals();
 async function loadEvals() {
   try {
@@ -564,22 +628,42 @@ async function loadEvals() {
       ? "<table><tr><th>id</th><th>dataset</th><th>label</th><th>at</th></tr>" +
         list.map(e => "<tr><td class='mono'>" + esc(e.id).slice(0, 8) + "</td><td>" + esc(e.dataset) +
           "</td><td>" + esc(e.label || "") + "</td><td class='muted'>" + esc(e.created_at) + "</td></tr>").join("") + "</table>"
-      : "<span class='muted'>no eval runs yet</span>";
+      : "<span class='muted'>No eval runs yet — click “Run eval” above.</span>";
   } catch (e) { $("e-list").textContent = "error: " + e.message; }
 }
 
 // --- memory ---
-$("m-go").onclick = async () => {
-  const q = $("m-q").value.trim(); if (!q) return;
+const MEM_EXAMPLES = ["data warehouse analytics", "streaming ingestion", "data governance", "semantic layer", "pricing model"];
+function renderMemExamples() {
+  $("m-examples").innerHTML = "<span class='exlabel'>Try:</span>" +
+    MEM_EXAMPLES.map(x => "<span class='chip' data-q='" + esc(x) + "'>" + esc(x) + "</span>").join("");
+  $("m-examples").querySelectorAll(".chip").forEach(c => c.onclick = () => { $("m-q").value = c.dataset.q; memSearch(); });
+}
+async function loadMemoryStats() {
+  renderMemExamples();
   try {
-    const stats = await api("/memory/stats"); $("m-stats").textContent = stats.count + " memories stored";
+    const s = await api("/memory/stats");
+    $("m-stats").innerHTML = "<b>" + esc(s.count) + "</b> memories stored" +
+      (s.count ? "." : " — create a company or run a comparison to populate memory.");
+  } catch { $("m-stats").textContent = ""; }
+}
+async function memSearch() {
+  const q = $("m-q").value.trim();
+  if (!q) { $("m-hits").innerHTML = "<span class='muted'>Type a concept above (or click an example) to search.</span>"; return; }
+  $("m-hits").innerHTML = "<span class='muted'>Searching…</span>";
+  try {
     const r = await api("/memory/search?q=" + encodeURIComponent(q) + "&kind=" + encodeURIComponent($("m-kind").value) + "&k=8");
-    $("m-hits").innerHTML = (r.hits || []).length
-      ? r.hits.map(h => "<div class='ev text'><span class='k'>" + esc(h.kind) + " · " + esc(h.key) +
-          " · score " + esc(h.score) + "</span>\n" + esc(h.text) + "</div>").join("")
-      : "<span class='muted'>no matches</span>";
+    const hits = r.hits || [];
+    $("m-hits").innerHTML = hits.length
+      ? hits.map(h => { const sc = Math.max(0, Math.min(1, Number(h.score) || 0));
+          return "<div class='mcard'><div class='k'><span class='pill'>" + esc(h.kind) + "</span> " + esc(h.key) + "</div>" +
+            "<div class='score' title='similarity " + sc.toFixed(2) + "'><i style='width:" + (sc * 100).toFixed(0) + "%'></i></div>" +
+            "<div>" + esc(h.text) + "</div></div>"; }).join("")
+      : "<span class='muted'>No matches for “" + esc(q) + "”. Try a broader concept, or set Kind to “any kind”.</span>";
   } catch (e) { $("m-hits").textContent = "error: " + e.message; }
-};
+}
+$("m-go").onclick = memSearch;
+$("m-q").addEventListener("keydown", (e) => { if (e.key === "Enter") memSearch(); });
 </script>
 </body>
 </html>
