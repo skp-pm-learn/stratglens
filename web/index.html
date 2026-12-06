@@ -93,7 +93,17 @@
   .md code { background: #0c0f1d; padding: 1px 5px; border-radius: 5px; font-family: var(--mono); font-size: 12px; }
   .md blockquote { border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 12px; color: var(--muted); }
   .md hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
-  .md table { margin: 8px 0; } .md strong { color: var(--fg); }
+  .md strong { color: var(--fg); }
+  .md .tablewrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; }
+  .md table.rtable { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  .md table.rtable th, .md table.rtable td { border: 1px solid var(--line); padding: 7px 11px;
+    text-align: left; vertical-align: top; }
+  .md table.rtable thead th { background: #222a4a; color: var(--fg); font-weight: 600;
+    position: sticky; top: 0; }
+  .md table.rtable tbody tr:nth-child(even) { background: rgba(255, 255, 255, .025); }
+  .md table.rtable tbody tr:hover { background: rgba(110, 168, 254, .07); }
+  .md table.rtable td:first-child, .md table.rtable th:first-child { white-space: nowrap; }
+  .md table.rtable a { word-break: break-all; }
   pre.report { white-space: pre-wrap; word-break: break-word; background: var(--panel2);
     border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 13px; }
 
@@ -362,12 +372,29 @@ function renderReportMd(md) {
       '</summary><div class="md">' + s.body.join("\n") + '</div></details>');
   };
   const openSection = (text) => { flushPara(); flushList(); closeSection(); secIdx++; sec = { id: "sec-" + secIdx, text, body: [] }; toc.push({ id: sec.id, text }); };
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/, ""); let m;
+  // GFM tables
+  const isSep = (ln) => /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$/.test(ln);
+  const splitRow = (ln) => { let s = ln.trim(); if (s.startsWith("|")) s = s.slice(1); if (s.endsWith("|")) s = s.slice(0, -1); return s.split("|").map(c => c.trim()); };
+  const renderTable = (blk) => {
+    const al = splitRow(blk[1]).map(c => { const l = /^:/.test(c), r = /:$/.test(c); return l && r ? "center" : r ? "right" : l ? "left" : ""; });
+    const cell = (c, i, tag) => "<" + tag + (al[i] ? " style='text-align:" + al[i] + "'" : "") + ">" + inlineMd(esc(c)) + "</" + tag + ">";
+    const head = "<tr>" + splitRow(blk[0]).map((c, i) => cell(c, i, "th")).join("") + "</tr>";
+    const body = blk.slice(2).map(r => "<tr>" + splitRow(r).map((c, i) => cell(c, i, "td")).join("") + "</tr>").join("");
+    return "<div class='tablewrap'><table class='rtable'><thead>" + head + "</thead><tbody>" + body + "</tbody></table></div>";
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].replace(/\s+$/, ""); let m;
     if (/^#\s+/.test(line)) { flushPara(); flushList(); title = line.replace(/^#\s+/, ""); continue; }
     if ((m = line.match(/^##\s+(.*)/))) { openSection(m[1]); continue; }
     if ((m = line.match(/^###\s+(.*)/))) { flushPara(); flushList(); pushHtml("<h4>" + inlineMd(esc(m[1])) + "</h4>"); continue; }
     if (/^(---|\*\*\*|___)\s*$/.test(line)) { flushPara(); flushList(); pushHtml("<hr>"); continue; }
+    // table: a row line immediately followed by a separator line
+    if (line.includes("|") && i + 1 < lines.length && isSep(lines[i + 1])) {
+      flushPara(); flushList();
+      const blk = [line, lines[i + 1]]; let j = i + 2;
+      while (j < lines.length && lines[j].includes("|") && lines[j].trim() !== "") { blk.push(lines[j]); j++; }
+      pushHtml(renderTable(blk)); i = j - 1; continue;
+    }
     if ((m = line.match(/^\s*[-*]\s+(.*)/))) { flushPara(); if (listType && listType !== "ul") flushList(); listType = "ul"; listBuf = (listBuf || "") + "<li>" + inlineMd(esc(m[1])) + "</li>"; continue; }
     if ((m = line.match(/^\s*\d+\.\s+(.*)/))) { flushPara(); if (listType && listType !== "ol") flushList(); listType = "ol"; listBuf = (listBuf || "") + "<li>" + inlineMd(esc(m[1])) + "</li>"; continue; }
     if ((m = line.match(/^>\s?(.*)/))) { flushPara(); flushList(); pushHtml("<blockquote>" + inlineMd(esc(m[1])) + "</blockquote>"); continue; }

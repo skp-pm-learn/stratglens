@@ -225,6 +225,7 @@ class RunTracer:
                 failed = bool(error) or bool(getattr(result, "is_error", False))
                 run.status = RunStatus.failed if failed else RunStatus.completed
                 run.total_cost_usd = getattr(result, "total_cost_usd", 0.0) or 0.0
+                run.total_tokens = int(getattr(result, "total_tokens", 0) or 0)
                 run.latency_ms = getattr(result, "duration_ms", None)
                 errs = getattr(result, "errors", None) or []
                 run.error = error or (errs[0] if errs else None)

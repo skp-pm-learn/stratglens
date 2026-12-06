@@ -43,6 +43,7 @@ class HarnessResult:
     text: str = ""
     events: list[HarnessEvent] = field(default_factory=list)
     total_cost_usd: float = 0.0
+    total_tokens: int = 0
     num_turns: int = 0
     duration_ms: int | None = None
     is_error: bool = False
@@ -183,6 +184,28 @@ def _translate_block(block: Any, parent: str | None) -> HarnessEvent | None:
     return None
 
 
+_USAGE_TOKEN_KEYS = (
+    "input_tokens",
+    "output_tokens",
+    "cache_creation_input_tokens",
+    "cache_read_input_tokens",
+)
+
+
+def _sum_usage_tokens(usage: Any) -> int:
+    """Total tokens across input/output/cache from a ResultMessage usage dict."""
+    if not usage:
+        return 0
+    get = usage.get if isinstance(usage, dict) else lambda k, d=0: getattr(usage, k, d)
+    total = 0
+    for k in _USAGE_TOKEN_KEYS:
+        try:
+            total += int(get(k, 0) or 0)
+        except (TypeError, ValueError):
+            pass
+    return total
+
+
 def _translate_message(msg: Any) -> list[HarnessEvent]:
     # ResultMessage: carries the run-level rollups.
     if hasattr(msg, "num_turns") and hasattr(msg, "total_cost_usd"):
@@ -191,6 +214,7 @@ def _translate_message(msg: Any) -> list[HarnessEvent]:
                 "result",
                 data={
                     "total_cost_usd": getattr(msg, "total_cost_usd", None) or 0.0,
+                    "usage": getattr(msg, "usage", None) or {},
                     "num_turns": getattr(msg, "num_turns", 0),
                     "duration_ms": getattr(msg, "duration_ms", None),
                     "is_error": bool(getattr(msg, "is_error", False)),
@@ -262,6 +286,7 @@ async def run_agent(
                 top_level_text.append(ev.data.get("text", ""))
             elif ev.kind == "result":
                 result.total_cost_usd = ev.data.get("total_cost_usd", 0.0) or 0.0
+                result.total_tokens = _sum_usage_tokens(ev.data.get("usage"))
                 result.num_turns = ev.data.get("num_turns", 0) or 0
                 result.duration_ms = ev.data.get("duration_ms")
                 result.is_error = bool(ev.data.get("is_error"))
