@@ -263,6 +263,16 @@
       </div>
       <div id="e-summary" style="margin-top:12px"><span class="muted">Click “Run eval” to score the dataset — it’s free and offline.</span></div>
     </div>
+    <div class="card">
+      <div class="rtoolbar">
+        <h3 style="margin:0;flex:1">Golden dataset <span class="pill">read-only</span></h3>
+        <button class="ghost" id="g-toggle">Show</button>
+      </div>
+      <p class="hint">The ground truth each metric is scored against — reference reports plus expected
+        keywords and minimum citations. It's a test fixture, so it isn't editable here: to change it,
+        edit the dataset JSON in the repo and commit (so changes are reviewed and versioned).</p>
+      <div id="g-body" style="display:none;margin-top:10px"></div>
+    </div>
     <div class="card"><h3>Past eval runs</h3><div id="e-list" class="muted">—</div></div>
   </section>
 
@@ -620,6 +630,38 @@ function renderEvalSummary(s) {
     (reg ? "<p class='hint' style='margin-top:10px'>Δ vs previous run: " + reg + "</p>"
          : "<p class='hint' style='margin-top:10px'>No previous run to compare against yet — run it again to see a trend.</p>");
 }
+// --- golden dataset viewer (read-only) ---
+let gLoaded = false, gShown = false;
+$("g-toggle").onclick = async () => {
+  gShown = !gShown;
+  $("g-body").style.display = gShown ? "block" : "none";
+  $("g-toggle").textContent = gShown ? "Hide" : "Show";
+  if (gShown && !gLoaded) await loadDataset();
+};
+$("e-dataset").addEventListener("input", () => { gLoaded = false; if (gShown) loadDataset(); });
+async function loadDataset() {
+  const name = $("e-dataset").value.trim() || "competitive_golden";
+  $("g-body").innerHTML = "<span class='muted'>Loading…</span>";
+  try {
+    const d = await api("/evals/datasets/" + encodeURIComponent(name));
+    const cases = d.cases || [];
+    $("g-body").innerHTML = "<p class='hint'><span class='mono'>" + esc(name) + "</span> · " +
+      cases.length + " reference case(s).</p>" +
+      cases.map(c => {
+        const kw = (c.expected_keywords || []).map(k => "<span class='chip'>" + esc(k) + "</span>").join(" ");
+        const rep = renderReportMd(c.report || "");
+        return "<details class='sec'><summary>" + esc(c.id || "case") + " · " +
+          esc((c.competitors || []).join(", ")) + "</summary><div class='md'>" +
+          "<div class='hint'><b>Baseline:</b> " + esc(c.baseline_name || "—") +
+          " &nbsp;·&nbsp; <b>Min citations:</b> " + esc(c.min_citations) + "</div>" +
+          "<div style='margin:8px 0'><b>Expected keywords:</b> " + (kw || "<span class='muted'>none</span>") + "</div>" +
+          "<h4>Reference report</h4><div class='report-title'>" + inlineMd(esc(rep.title)) + "</div>" + rep.html +
+          "</div></details>";
+      }).join("");
+    gLoaded = true;
+  } catch (e) { $("g-body").innerHTML = "<span class='bad'>error: " + esc(e.message) + "</span>"; gLoaded = false; }
+}
+
 $("e-refresh").onclick = () => loadEvals();
 async function loadEvals() {
   try {
